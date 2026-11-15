@@ -4,6 +4,10 @@
 
 ### Added
 
+- `@mtjncn/ui` `Component::$shared`, `$shared` in templates: what the page shares with every
+  component, from an `@unscripted` script's `data-shared` (ui-server's `share` config). Made in
+  the ui-server repo's vendored copy first; brought upstream here.
+
 - `@mtjncn/ui` `async()`: a generator as an async function, `yield` as `await`, for page
   scripts: `async(function () { $r = yield U::fetch($url); return yield $r->json(); })`. It
   yields host promises, Promises, other generators and arrays of them (waited for together),

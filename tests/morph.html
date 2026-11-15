@@ -73,6 +73,22 @@ const span = root.querySelector('span');
 morph(root, '<span>3</span>');
 check('unkeyed: matched by tag', [root.querySelector('span') === span, root.innerHTML], [true, '<span>3</span>']);
 
+// Keyed rows with whitespace between them (as a template's loop leaves), reordered.
+root.innerHTML = '<ul>\n<li u-key="a">A</li>\n<li u-key="b">B</li>\n<li u-key="c">C</li>\n</ul>';
+const rows = [...root.querySelectorAll('li')];
+morph(root, '<ul>\n<li u-key="c">C</li>\n<li u-key="a">A</li>\n<li u-key="b">B</li>\n</ul>');
+check('keyed with whitespace: same nodes, new order', [...root.querySelectorAll('li')].map((li) => rows.indexOf(li)), [2, 0, 1]);
+check('keyed with whitespace: the HTML matches', root.innerHTML, '<ul>\n<li u-key="c">C</li>\n<li u-key="a">A</li>\n<li u-key="b">B</li>\n</ul>');
+morph(root, '<ul>\n<li u-key="b">B</li>\n</ul>');
+check('keyed with whitespace: rows removed', root.innerHTML, '<ul>\n<li u-key="b">B</li>\n</ul>');
+
+// Unkeyed nodes of different kinds among keyed ones: each kind matches in order.
+root.innerHTML = '<p>1</p><b u-key="k">K</b><span>2</span><p>3</p>';
+const kinds = [...root.children];
+morph(root, '<span>two</span><p>one</p><b u-key="k">K</b><p>three</p><i>new</i>');
+check('unkeyed among keyed: same nodes', [...root.children].map((el) => kinds.indexOf(el)), [2, 0, 1, 3, -1]);
+check('unkeyed among keyed: the HTML matches', root.innerHTML, '<span>two</span><p>one</p><b u-key="k">K</b><p>three</p><i>new</i>');
+
 out.textContent += failed ? `\n${failed} FAILED\n` : '\nall passed\n';
 document.title = `morph tests: ${failed ? 'FAILED' : 'passed'}`;
 </script>

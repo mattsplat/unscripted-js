@@ -359,11 +359,22 @@ function same(a, b) {
 }
 
 function morphChildren(from, to) {
+  // What's there now: keyed children by key, and the rest in order by kind (reversed, to take
+  // from the end), so each new child finds its match without a scan. Scanning for one made
+  // reordering a long keyed list with whitespace between its items quadratic.
   const keyed = new Map();
+  const unkeyed = new Map();
   for (const child of from.childNodes) {
     const key = keyOf(child);
-    if (key !== null) keyed.set(key, child);
+    if (key !== null) {
+      keyed.set(key, child);
+      continue;
+    }
+    const kind = `${child.nodeType} ${child.nodeName}`;
+    if (!unkeyed.has(kind)) unkeyed.set(kind, []);
+    unkeyed.get(kind).push(child);
   }
+  for (const nodes of unkeyed.values()) nodes.reverse();
   let cursor = from.firstChild;
   for (const next of [...to.childNodes]) {
     const key = keyOf(next);
@@ -373,13 +384,8 @@ function morphChildren(from, to) {
       if (found && same(found, next)) match = found;
       keyed.delete(key);
     } else {
-      // The first unkeyed node of the same kind from here on.
-      for (let n = cursor; n; n = n.nextSibling) {
-        if (keyOf(n) === null && same(n, next)) {
-          match = n;
-          break;
-        }
-      }
+      // The first unkeyed node of the same kind that hasn't been matched yet.
+      match = unkeyed.get(`${next.nodeType} ${next.nodeName}`)?.pop() ?? null;
     }
     if (match) {
       if (match !== cursor) from.insertBefore(match, cursor);

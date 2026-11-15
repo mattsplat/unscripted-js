@@ -114,6 +114,56 @@ $late->then(function ($v) use (&$got) { $got = $v; });
 Closure::bind(fn() => $this->settle('fulfilled', 'later'), $late, Promise::class)();
 check('promise: then() before it settles', $got, 'later');
 
+// async(): a generator as an async function, yield as await.
+use function Unscripted\Ui\async;
+use Unscripted\Ui\Rejected;
+[$first, $resolveFirst] = Promise::withResolvers();
+[$second, , $rejectSecond] = Promise::withResolvers();
+$steps = [];
+$result = null;
+async(function () use ($first, $second, &$steps) {
+    $steps[] = 'start';
+    $steps[] = yield $first;
+    try {
+        yield $second;
+    } catch (Rejected $e) {
+        $steps[] = "caught {$e->getMessage()}";
+    }
+    $steps[] = yield 'plain';
+    return 'finished';
+})->then(function ($v) use (&$result) { $result = $v; });
+check('async: runs to its first yield at once', $steps, ['start']);
+$resolveFirst('one');
+check('async: resumes with the value', $steps, ['start', 'one']);
+$rejectSecond('nope');
+check('async: a rejection thrown in, plain values passed through, then its return', [$steps, $result], [['start', 'one', 'caught nope', 'plain'], 'finished']);
+
+$got = null;
+async(function () {
+    $inner = (function () { return (yield Promise::resolve(2)) * 10; })();
+    return yield ['a' => Promise::resolve(1), 'b' => $inner, 'c' => 3];
+})->then(function ($v) use (&$got) { $got = $v; });
+check('async: arrays wait together, keys kept; generators run nested', $got, ['a' => 1, 'b' => 20, 'c' => 3]);
+
+$got = null;
+async(function () { throw new RuntimeException('early'); yield; })->catch(function ($e) use (&$got) { $got = $e->getMessage(); });
+check('async: a throw rejects its promise', $got, 'early');
+check('async: a plain closure resolves to its result', (function () { $v = null; async(fn() => 5)->then(function ($x) use (&$v) { $v = $x; }); return $v; })(), 5);
+
+$got = null;
+async(function () {
+    $sum = 0;
+    for ($i = 0; $i < 100000; $i++) {
+        $sum += yield Promise::resolve(1);
+    }
+    return $sum;
+})->then(function ($v) use (&$got) { $got = $v; });
+check('async: a long run of settled yields doesn\'t grow the stack', $got, 100000);
+
+[$later, $resolveLater] = Promise::withResolvers();
+async(function () use ($later) { yield $later; throw new RuntimeException('nobody listening'); });
+fails('async: a failure nothing waits for goes up', fn() => $resolveLater(null), 'nobody listening');
+
 // Validation in the browser: Laravel's common rules and messages.
 use Unscripted\Ui\Rules;
 check('rules: required', [Rules::check('  ', 'required', 'title'), Rules::check('x', 'required', 'title')], ['The title field is required.', null]);

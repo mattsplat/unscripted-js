@@ -4,6 +4,13 @@
 
 ### Added
 
+- `@mtjncn/ui` `async()`: a generator as an async function, `yield` as `await`, for page
+  scripts: `async(function () { $r = yield U::fetch($url); return yield $r->json(); })`. It
+  yields host promises, Promises, other generators and arrays of them (waited for together),
+  and returns a Promise; a host rejection is thrown in as `Rejected`. Component actions can
+  yield browser promises the same way, alongside server calls. `Promise` gains `reject()`,
+  `all()`, `withResolvers()` and `done()`.
+
 - Published to npm under the `@mtjncn` scope: `@mtjncn/runtime`, `@mtjncn/ui` and
   `@mtjncn/php84` (they were `@unscripted/...`, never published). `@mtjncn/php82` isn't published.
 

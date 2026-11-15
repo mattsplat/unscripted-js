@@ -148,6 +148,13 @@ new class extends Component {
   (`window.addEventListener('saved', e => e.detail)`). JavaScript can send one too:
   `window.dispatchEvent(new CustomEvent('saved', {detail: {...}}))`. And it can call an action:
   `root.dispatchEvent(new CustomEvent('unscripted:call', {detail: {action: 'save', args: []}}))`.
+- **`async()`:** `yield` as `await`, outside components too:
+  `async(function () { $r = yield U::fetch($url); $data = yield $r->json(); ... })`. Yield a
+  host promise, a `Promise`, another generator, or an array of them (`[$a, $b] = yield [...]`
+  waits for both). A rejection is thrown in at the `yield`, a JavaScript one as `Rejected`
+  (`$e->reason` is the error). It returns a `Promise` of what the function returns; a failure
+  nothing waits for goes to the console. An action can `yield U::fetch(...)` the same way.
+  `Promise::withResolvers()` turns a callback API into something to yield.
 - **`promise()`:** the host's promises can't chain from PHP (a callback's return value is
   dropped), so wrap one: `promise(U::fetch($url))->then(fn($r) => $r->json())->then(fn($data) => ...)`.
 
